@@ -219,3 +219,20 @@ Deno.test("file dispose removes file and ignores missing", async () => {
     tempFile.removeSync();
   }
 });
+
+Deno.test("generates unique 12-char hex names across pool refills", () => {
+  using parentDir = createTempDirSync();
+  const names = new Set<string>();
+  const count = 300;
+  for (let i = 0; i < count; i++) {
+    const tempFile = createTempFileSync({
+      dir: parentDir.toString(),
+      prefix: "p-",
+      suffix: ".tmp",
+    });
+    const name = tempFile.basename();
+    assert(/^p-[0-9a-f]{12}\.tmp$/.test(name), `unexpected name: ${name}`);
+    names.add(name);
+  }
+  assertEquals(names.size, count);
+});
