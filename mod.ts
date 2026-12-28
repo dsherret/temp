@@ -20,26 +20,28 @@ export interface MakeTempOptions {
 export async function createTempDir(
   options?: MakeTempOptions,
 ): Promise<TempDir> {
-  while (true) {
-    const path = buildTempPath(options);
+  const { dir, prefix, suffix } = parseOptions(options);
+  for (let i = 0;; i++) {
+    const path = buildTempPath(dir, prefix, suffix);
     try {
       await fsPromises.mkdir(path, { mode: 0o700 });
       return new (TempDir as any)(path);
     } catch (err) {
-      if ((err as { code?: string }).code !== "EEXIST") throw err;
+      if (!isAlreadyExistsError(err) || i + 1 >= MAX_ATTEMPTS) throw err;
     }
   }
 }
 
 /** Creates a temporary directory synchronously. */
 export function createTempDirSync(options?: MakeTempOptions): TempDir {
-  while (true) {
-    const path = buildTempPath(options);
+  const { dir, prefix, suffix } = parseOptions(options);
+  for (let i = 0;; i++) {
+    const path = buildTempPath(dir, prefix, suffix);
     try {
       fs.mkdirSync(path, { mode: 0o700 });
       return new (TempDir as any)(path);
     } catch (err) {
-      if ((err as { code?: string }).code !== "EEXIST") throw err;
+      if (!isAlreadyExistsError(err) || i + 1 >= MAX_ATTEMPTS) throw err;
     }
   }
 }
@@ -48,28 +50,30 @@ export function createTempDirSync(options?: MakeTempOptions): TempDir {
 export async function createTempFile(
   options?: MakeTempOptions,
 ): Promise<TempFile> {
-  while (true) {
-    const path = buildTempPath(options);
+  const { dir, prefix, suffix } = parseOptions(options);
+  for (let i = 0;; i++) {
+    const path = buildTempPath(dir, prefix, suffix);
     try {
       const fd = await fsPromises.open(path, "wx", 0o600);
       await fd.close();
       return new (TempFile as any)(path);
     } catch (err) {
-      if ((err as { code?: string }).code !== "EEXIST") throw err;
+      if (!isAlreadyExistsError(err) || i + 1 >= MAX_ATTEMPTS) throw err;
     }
   }
 }
 
 /** Creates a temporary file synchronously. */
 export function createTempFileSync(options?: MakeTempOptions): TempFile {
-  while (true) {
-    const path = buildTempPath(options);
+  const { dir, prefix, suffix } = parseOptions(options);
+  for (let i = 0;; i++) {
+    const path = buildTempPath(dir, prefix, suffix);
     try {
       const fd = fs.openSync(path, "wx", 0o600);
       fs.closeSync(fd);
       return new (TempFile as any)(path);
     } catch (err) {
-      if ((err as { code?: string }).code !== "EEXIST") throw err;
+      if (!isAlreadyExistsError(err) || i + 1 >= MAX_ATTEMPTS) throw err;
     }
   }
 }
@@ -176,10 +180,39 @@ export class TempFile extends Path {
   }
 }
 
-function buildTempPath(options: MakeTempOptions | undefined): string {
-  const dir = options?.dir ?? os.tmpdir();
+const MAX_ATTEMPTS = 100;
+const isWindows = nodePath.sep === "\\";
+
+function parseOptions(options: MakeTempOptions | undefined) {
   const prefix = options?.prefix ?? "";
   const suffix = options?.suffix ?? "";
+  if (prefix.length > 0) {
+    validateAffix(prefix, "prefix");
+  }
+  if (suffix.length > 0) {
+    validateAffix(suffix, "suffix");
+  }
+  return {
+    dir: options?.dir ?? os.tmpdir(),
+    prefix,
+    suffix,
+  };
+}
+
+function validateAffix(value: string, name: "prefix" | "suffix") {
+  for (let i = 0; i < value.length; i++) {
+    const ch = value[i];
+    if (ch === "/" || ch === "\\" || ch === "\0" || (isWindows && ch === ":")) {
+      throw new Error(`Invalid character in ${name}: ${JSON.stringify(ch)}`);
+    }
+  }
+}
+
+function buildTempPath(dir: string, prefix: string, suffix: string): string {
   const random = randomBytes(6).toString("hex");
   return nodePath.join(dir, `${prefix}${random}${suffix}`);
+}
+
+function isAlreadyExistsError(err: unknown): boolean {
+  return (err as { code?: unknown } | null)?.code === "EEXIST";
 }
