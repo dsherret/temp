@@ -2,12 +2,20 @@
   "version": "5",
   "specifiers": {
     "jsr:@david/path@0.3": "0.3.1",
+    "jsr:@david/publish-on-tag@0.2": "0.2.0",
     "jsr:@std/assert@^1.0.9": "1.0.9",
-    "jsr:@std/internal@^1.0.5": "1.0.5"
+    "jsr:@std/internal@^1.0.5": "1.0.5",
+    "jsr:@std/semver@1": "1.0.8"
   },
   "jsr": {
     "@david/path@0.3.1": {
       "integrity": "25e31e27ba87832af880e103807afb698548069ab14a274a64d553f45bd49393"
+    },
+    "@david/publish-on-tag@0.2.0": {
+      "integrity": "6a4abcc352141e46e705041ca73836176d64cebc1080b6d915de630df9853dea",
+      "dependencies": [
+        "jsr:@std/semver"
+      ]
     },
     "@std/assert@1.0.9": {
       "integrity": "a9f0c611a869cc791b26f523eec54c7e187aab7932c2c8e8bea0622d13680dcd",
@@ -17,11 +25,15 @@
     },
     "@std/internal@1.0.5": {
       "integrity": "54a546004f769c1ac9e025abd15a76b6671ddc9687e2313b67376125650dc7ba"
+    },
+    "@std/semver@1.0.8": {
+      "integrity": "dc830e8b8b6a380c895d53fbfd1258dc253704ca57bbe1629ac65fd7830179b7"
     }
   },
   "workspace": {
     "dependencies": [
       "jsr:@david/path@0.3",
+      "jsr:@david/publish-on-tag@0.2",
       "jsr:@std/assert@^1.0.9"
     ]
   }
