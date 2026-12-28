@@ -1,4 +1,4 @@
-import { assert, assertEquals } from "@std/assert";
+import { assert, assertEquals, assertRejects, assertThrows } from "@std/assert";
 import {
   createTempDir,
   createTempDirSync,
@@ -65,5 +65,68 @@ Deno.test("temp entries use restrictive permissions on unix", async () => {
   {
     using tempFile = createTempFileSync();
     assertEquals(tempFile.statSync()!.mode & 0o777, 0o600);
+  }
+});
+
+Deno.test("options dir, prefix, and suffix", async () => {
+  await using parentDir = await createTempDir();
+  const opts = { dir: parentDir.toString(), prefix: "pre-", suffix: ".tmp" };
+
+  {
+    await using tempDir = await createTempDir(opts);
+    assertEquals(tempDir.path.dirname(), parentDir.toString());
+    assert(tempDir.path.basename().startsWith("pre-"));
+    assert(tempDir.path.basename().endsWith(".tmp"));
+  }
+  {
+    using tempDir = createTempDirSync(opts);
+    assertEquals(tempDir.path.dirname(), parentDir.toString());
+    assert(tempDir.path.basename().startsWith("pre-"));
+    assert(tempDir.path.basename().endsWith(".tmp"));
+  }
+  {
+    await using tempFile = await createTempFile(opts);
+    assertEquals(tempFile.dirname(), parentDir.toString());
+    assert(tempFile.basename().startsWith("pre-"));
+    assert(tempFile.basename().endsWith(".tmp"));
+  }
+  {
+    using tempFile = createTempFileSync(opts);
+    assertEquals(tempFile.dirname(), parentDir.toString());
+    assert(tempFile.basename().startsWith("pre-"));
+    assert(tempFile.basename().endsWith(".tmp"));
+  }
+});
+
+Deno.test("rejects invalid characters in prefix and suffix", async () => {
+  const invalidValues = ["a/b", "../escape", "/..", "a\\b", "\\..", "a\0b"];
+  if (process.platform === "win32") {
+    invalidValues.push("C:", ":stream", "a:b");
+  }
+
+  for (const value of invalidValues) {
+    for (const key of ["prefix", "suffix"] as const) {
+      const opts = { [key]: value };
+      const msg = `Invalid character in ${key}`;
+      await assertRejects(() => createTempDir(opts), Error, msg);
+      assertThrows(() => createTempDirSync(opts), Error, msg);
+      await assertRejects(() => createTempFile(opts), Error, msg);
+      assertThrows(() => createTempFileSync(opts), Error, msg);
+    }
+  }
+});
+
+Deno.test("propagates non-EEXIST errors such as nonexistent dir", async () => {
+  await using parentDir = await createTempDir();
+  const missingDir = parentDir.join("does-not-exist").toString();
+
+  const errs = [
+    await assertRejects(() => createTempDir({ dir: missingDir })),
+    assertThrows(() => createTempDirSync({ dir: missingDir })),
+    await assertRejects(() => createTempFile({ dir: missingDir })),
+    assertThrows(() => createTempFileSync({ dir: missingDir })),
+  ];
+  for (const err of errs) {
+    assertEquals((err as { code?: string }).code, "ENOENT");
   }
 });
