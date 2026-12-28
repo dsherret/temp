@@ -170,7 +170,7 @@ export class TempFile extends Path {
   /** Deletes the temporary file. */
   [Symbol.dispose]() {
     try {
-      fs.rmSync(this.toString(), { force: true });
+      fs.unlinkSync(this.toString());
     } catch {
       // ignore
     }
@@ -179,7 +179,7 @@ export class TempFile extends Path {
   /** Deletes the temporary file asynchronously. */
   async [Symbol.asyncDispose]() {
     try {
-      await fsPromises.rm(this.toString(), { force: true });
+      await fsPromises.unlink(this.toString());
     } catch {
       // ignore
     }
