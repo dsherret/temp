@@ -3,7 +3,6 @@ import * as fs from "node:fs";
 import * as fsPromises from "node:fs/promises";
 import * as os from "node:os";
 import * as nodePath from "node:path";
-import { randomBytes } from "node:crypto";
 
 /** Options for creating a temporary directory or file. */
 export interface MakeTempOptions {
@@ -187,7 +186,11 @@ export class TempFile extends Path {
 }
 
 const MAX_ATTEMPTS = 100;
+const RANDOM_BYTES = 6;
+const RANDOM_POOL_SIZE = RANDOM_BYTES * 256;
 const isWindows = nodePath.sep === "\\";
+let randomPool: Uint8Array | undefined;
+let randomPoolOffset = RANDOM_POOL_SIZE;
 
 function parseOptions(options: MakeTempOptions | undefined) {
   const prefix = options?.prefix ?? "";
@@ -216,8 +219,23 @@ function validateAffix(value: string, name: "prefix" | "suffix") {
 }
 
 function buildTempPath(pathPrefix: string, suffix: string): string {
-  const random = randomBytes(6).toString("hex");
-  return `${pathPrefix}${random}${suffix}`;
+  return `${pathPrefix}${randomHex()}${suffix}`;
+}
+
+function randomHex(): string {
+  let pool = randomPool;
+  if (
+    pool === undefined || randomPoolOffset + RANDOM_BYTES > RANDOM_POOL_SIZE
+  ) {
+    pool ??= randomPool = new Uint8Array(RANDOM_POOL_SIZE);
+    crypto.getRandomValues(pool);
+    randomPoolOffset = 0;
+  }
+  const i = randomPoolOffset;
+  randomPoolOffset += RANDOM_BYTES;
+  const hi = (pool[i] << 16) | (pool[i + 1] << 8) | pool[i + 2];
+  const lo = (pool[i + 3] << 16) | (pool[i + 4] << 8) | pool[i + 5];
+  return hi.toString(16).padStart(6, "0") + lo.toString(16).padStart(6, "0");
 }
 
 function isAlreadyExistsError(err: unknown): boolean {
