@@ -140,3 +140,53 @@ Deno.test("instanceof TempFile only matches TempFile instances", () => {
   assert(!((null as unknown) instanceof TempFile));
   assert(!(({} as unknown) instanceof TempFile));
 });
+
+Deno.test("resolves relative dir before creation completes", async () => {
+  await using baseDir = await createTempDir();
+  const subA = baseDir.join("a").mkdirSync();
+  const subB = baseDir.join("b").mkdirSync();
+  const origCwd = process.cwd();
+  let dirPath = "";
+  let filePath = "";
+  let syncDirPath = "";
+  let syncFilePath = "";
+
+  try {
+    process.chdir(subA.toString());
+    const expectedDir = process.cwd();
+
+    const dirPromise = createTempDir({ dir: "." });
+    const filePromise = createTempFile({ dir: "." });
+    using syncDir = createTempDirSync({ dir: "." });
+    using syncFile = createTempFileSync({ dir: "." });
+    // change cwd while async creation is in flight and before sync disposal
+    process.chdir(subB.toString());
+
+    await using tempDir = await dirPromise;
+    await using tempFile = await filePromise;
+    dirPath = tempDir.toString();
+    filePath = tempFile.toString();
+    syncDirPath = syncDir.toString();
+    syncFilePath = syncFile.toString();
+
+    assertEquals(tempDir.path.dirname(), expectedDir);
+    assertEquals(tempFile.dirname(), expectedDir);
+    assertEquals(syncDir.path.dirname(), expectedDir);
+    assertEquals(syncFile.dirname(), expectedDir);
+    assert(tempDir.path.isAbsolute());
+    assert(tempFile.isAbsolute());
+    assert(syncDir.path.isAbsolute());
+    assert(syncFile.isAbsolute());
+    assert(tempDir.path.existsSync());
+    assert(tempFile.existsSync());
+    assert(syncDir.path.existsSync());
+    assert(syncFile.existsSync());
+  } finally {
+    process.chdir(origCwd);
+  }
+
+  assert(!new Path(dirPath).existsSync());
+  assert(!new Path(filePath).existsSync());
+  assert(!new Path(syncDirPath).existsSync());
+  assert(!new Path(syncFilePath).existsSync());
+});
