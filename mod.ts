@@ -79,8 +79,8 @@ export function createTempFileSync(options?: MakeTempOptions): TempFile {
 
 /** A reference to a temporary directory.
  *
- * This should be cleaned up by calling `dispose` or `asyncDispose`
- * when done (ex. via a `using` or `async using`).
+ * This should be cleaned up by calling `[Symbol.dispose]()` or
+ * `[Symbol.asyncDispose]()` when done (ex. via `using` or `await using`).
  */
 export class TempDir {
   #path: Path;
@@ -110,7 +110,7 @@ export class TempDir {
     return this.#path.toString();
   }
 
-  /** Gets a reference to a path relative the temporary directory. */
+  /** Gets a reference to a path relative to the temporary directory. */
   join(...paths: string[]): Path {
     return this.#path.join(...paths);
   }
@@ -141,8 +141,8 @@ export class TempDir {
 
 /** A reference to a temporary file.
  *
- * This should be cleaned up by calling `dispose` or `asyncDispose`
- * when done (ex. via a `using` or `async using`).
+ * This should be cleaned up by calling `[Symbol.dispose]()` or
+ * `[Symbol.asyncDispose]()` when done (ex. via `using` or `await using`).
  */
 export class TempFile extends Path {
   /** @internal */
