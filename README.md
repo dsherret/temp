@@ -21,7 +21,7 @@ async function tempFileExample() {
 }
 
 function tempDirExampleSync() {
-  // or `await using tempDir = createTempDir();`
+  // or `await using tempDir = await createTempDir();`
   using tempDir = createTempDirSync();
 
   tempDir.join("data.txt").writeTextSync("some data");
