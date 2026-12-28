@@ -152,6 +152,12 @@ export class TempFile extends Path {
   }
 
   /** @internal */
+  static override [Symbol.hasInstance](instance: unknown): boolean {
+    // avoid inheriting Path's Symbol.hasInstance, which matches any Path
+    return Function.prototype[Symbol.hasInstance].call(this, instance);
+  }
+
+  /** @internal */
   [Symbol.for("Deno.customInspect")](): string {
     return `TempFile("${this.toString()}")`;
   }

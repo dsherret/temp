@@ -4,6 +4,7 @@ import {
   createTempDirSync,
   createTempFile,
   createTempFileSync,
+  TempFile,
 } from "./mod.ts";
 import { Path } from "@david/path";
 import process from "node:process";
@@ -129,4 +130,13 @@ Deno.test("propagates non-EEXIST errors such as nonexistent dir", async () => {
   for (const err of errs) {
     assertEquals((err as { code?: string }).code, "ENOENT");
   }
+});
+
+Deno.test("instanceof TempFile only matches TempFile instances", () => {
+  using tempFile = createTempFileSync();
+  assert(tempFile instanceof TempFile);
+  assert(tempFile instanceof Path);
+  assert(!(new Path(tempFile.toString()) instanceof TempFile));
+  assert(!((null as unknown) instanceof TempFile));
+  assert(!(({} as unknown) instanceof TempFile));
 });
