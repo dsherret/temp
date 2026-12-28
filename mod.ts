@@ -20,9 +20,9 @@ export interface MakeTempOptions {
 export async function createTempDir(
   options?: MakeTempOptions,
 ): Promise<TempDir> {
-  const { dir, prefix, suffix } = parseOptions(options);
+  const { pathPrefix, suffix } = parseOptions(options);
   for (let i = 0;; i++) {
-    const path = buildTempPath(dir, prefix, suffix);
+    const path = buildTempPath(pathPrefix, suffix);
     try {
       await fsPromises.mkdir(path, { mode: 0o700 });
       return new (TempDir as any)(path);
@@ -34,9 +34,9 @@ export async function createTempDir(
 
 /** Creates a temporary directory synchronously. */
 export function createTempDirSync(options?: MakeTempOptions): TempDir {
-  const { dir, prefix, suffix } = parseOptions(options);
+  const { pathPrefix, suffix } = parseOptions(options);
   for (let i = 0;; i++) {
-    const path = buildTempPath(dir, prefix, suffix);
+    const path = buildTempPath(pathPrefix, suffix);
     try {
       fs.mkdirSync(path, { mode: 0o700 });
       return new (TempDir as any)(path);
@@ -50,9 +50,9 @@ export function createTempDirSync(options?: MakeTempOptions): TempDir {
 export async function createTempFile(
   options?: MakeTempOptions,
 ): Promise<TempFile> {
-  const { dir, prefix, suffix } = parseOptions(options);
+  const { pathPrefix, suffix } = parseOptions(options);
   for (let i = 0;; i++) {
-    const path = buildTempPath(dir, prefix, suffix);
+    const path = buildTempPath(pathPrefix, suffix);
     try {
       const fd = await fsPromises.open(path, "wx", 0o600);
       await fd.close();
@@ -65,9 +65,9 @@ export async function createTempFile(
 
 /** Creates a temporary file synchronously. */
 export function createTempFileSync(options?: MakeTempOptions): TempFile {
-  const { dir, prefix, suffix } = parseOptions(options);
+  const { pathPrefix, suffix } = parseOptions(options);
   for (let i = 0;; i++) {
-    const path = buildTempPath(dir, prefix, suffix);
+    const path = buildTempPath(pathPrefix, suffix);
     try {
       const fd = fs.openSync(path, "wx", 0o600);
       fs.closeSync(fd);
@@ -88,7 +88,7 @@ export class TempDir {
 
   /** @internal */
   private constructor(path: string) {
-    this.#path = new Path(path).resolve();
+    this.#path = new Path(path);
   }
 
   /** @internal */
@@ -148,7 +148,7 @@ export class TempDir {
 export class TempFile extends Path {
   /** @internal */
   private constructor(path: string) {
-    super(new Path(path).resolve());
+    super(path);
   }
 
   /** @internal */
@@ -198,9 +198,10 @@ function parseOptions(options: MakeTempOptions | undefined) {
   if (suffix.length > 0) {
     validateAffix(suffix, "suffix");
   }
+  const dir = nodePath.resolve(options?.dir ?? os.tmpdir());
+  const dirWithSep = dir.endsWith(nodePath.sep) ? dir : `${dir}${nodePath.sep}`;
   return {
-    dir: options?.dir ?? os.tmpdir(),
-    prefix,
+    pathPrefix: `${dirWithSep}${prefix}`,
     suffix,
   };
 }
@@ -214,9 +215,9 @@ function validateAffix(value: string, name: "prefix" | "suffix") {
   }
 }
 
-function buildTempPath(dir: string, prefix: string, suffix: string): string {
+function buildTempPath(pathPrefix: string, suffix: string): string {
   const random = randomBytes(6).toString("hex");
-  return nodePath.join(dir, `${prefix}${random}${suffix}`);
+  return `${pathPrefix}${random}${suffix}`;
 }
 
 function isAlreadyExistsError(err: unknown): boolean {
