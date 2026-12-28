@@ -190,3 +190,32 @@ Deno.test("resolves relative dir before creation completes", async () => {
   assert(!new Path(syncDirPath).existsSync());
   assert(!new Path(syncFilePath).existsSync());
 });
+
+Deno.test("file dispose removes file and ignores missing", async () => {
+  let filePath = "";
+  {
+    await using tempFile = await createTempFile();
+    filePath = tempFile.toString();
+    await tempFile.writeText("hello");
+    assert(tempFile.existsSync());
+  }
+  assert(!new Path(filePath).existsSync());
+
+  {
+    using tempFile = createTempFileSync();
+    filePath = tempFile.toString();
+    tempFile.writeTextSync("hello");
+    assert(tempFile.existsSync());
+  }
+  assert(!new Path(filePath).existsSync());
+
+  // already-removed files dispose cleanly without throwing
+  {
+    await using tempFile = await createTempFile();
+    await tempFile.remove();
+  }
+  {
+    using tempFile = createTempFileSync();
+    tempFile.removeSync();
+  }
+});
