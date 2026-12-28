@@ -23,7 +23,7 @@ export async function createTempDir(
   while (true) {
     const path = buildTempPath(options);
     try {
-      await fsPromises.mkdir(path);
+      await fsPromises.mkdir(path, { mode: 0o700 });
       return new (TempDir as any)(path);
     } catch (err) {
       if ((err as { code?: string }).code !== "EEXIST") throw err;
@@ -36,7 +36,7 @@ export function createTempDirSync(options?: MakeTempOptions): TempDir {
   while (true) {
     const path = buildTempPath(options);
     try {
-      fs.mkdirSync(path);
+      fs.mkdirSync(path, { mode: 0o700 });
       return new (TempDir as any)(path);
     } catch (err) {
       if ((err as { code?: string }).code !== "EEXIST") throw err;
@@ -51,7 +51,7 @@ export async function createTempFile(
   while (true) {
     const path = buildTempPath(options);
     try {
-      const fd = await fsPromises.open(path, "wx");
+      const fd = await fsPromises.open(path, "wx", 0o600);
       await fd.close();
       return new (TempFile as any)(path);
     } catch (err) {
@@ -65,7 +65,7 @@ export function createTempFileSync(options?: MakeTempOptions): TempFile {
   while (true) {
     const path = buildTempPath(options);
     try {
-      const fd = fs.openSync(path, "wx");
+      const fd = fs.openSync(path, "wx", 0o600);
       fs.closeSync(fd);
       return new (TempFile as any)(path);
     } catch (err) {

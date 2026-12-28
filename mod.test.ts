@@ -1,6 +1,12 @@
-import { assert } from "@std/assert";
-import { createTempDir, createTempDirSync, createTempFile } from "./mod.ts";
+import { assert, assertEquals } from "@std/assert";
+import {
+  createTempDir,
+  createTempDirSync,
+  createTempFile,
+  createTempFileSync,
+} from "./mod.ts";
 import { Path } from "@david/path";
+import process from "node:process";
 
 Deno.test("readme example", async () => {
   async function tempFileExample() {
@@ -37,4 +43,27 @@ Deno.test("dir dispose should remove dir recursive", async () => {
     tempDir.join("data.txt").writeTextSync("text");
   }
   assert(!new Path(dir).existsSync());
+});
+
+Deno.test("temp entries use restrictive permissions on unix", async () => {
+  if (process.platform === "win32") {
+    return;
+  }
+
+  {
+    await using tempDir = await createTempDir();
+    assertEquals(tempDir.path.statSync()!.mode & 0o777, 0o700);
+  }
+  {
+    using tempDir = createTempDirSync();
+    assertEquals(tempDir.path.statSync()!.mode & 0o777, 0o700);
+  }
+  {
+    await using tempFile = await createTempFile();
+    assertEquals(tempFile.statSync()!.mode & 0o777, 0o600);
+  }
+  {
+    using tempFile = createTempFileSync();
+    assertEquals(tempFile.statSync()!.mode & 0o777, 0o600);
+  }
 });
