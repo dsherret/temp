@@ -2,6 +2,7 @@
   "name": "@david/temp",
   "exports": "./mod.ts",
   "tasks": {
+    "generate": "deno run -A gagen",
     "test": "deno test -P",
     "test:node": "npx --yes deno-test@1.0.3"
   },
@@ -17,9 +18,14 @@
       "exclude": ["no-explicit-any"]
     }
   },
+  "publish": {
+    "exclude": [".github"]
+  },
+  "exclude": [".github/workflows/*.generated.yml"],
   "imports": {
     "@david/path": "jsr:@david/path@0.3",
     "@david/publish-on-tag": "jsr:@david/publish-on-tag@^0.2.0",
-    "@std/assert": "jsr:@std/assert@^1.0.9"
+    "@std/assert": "jsr:@std/assert@^1.0.9",
+    "gagen": "npm:gagen@^0.10.0"
   }
 }
