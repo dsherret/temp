@@ -1,21 +1,9 @@
 import { job, step, workflow } from "gagen";
-import {
-  checkout,
-  lint,
-  lintCi,
-  setupDeno,
-  testDeno,
-  testNode,
-} from "./_common.ts";
+import { checkout, setupDeno } from "./_common.ts";
 
 const jsrPublish = step.dependsOn(checkout, setupDeno)({
   name: "Publish to JSR on tag",
   run: "deno run -A @david/publish-on-tag",
-});
-
-const checkJob = job("check", {
-  runsOn: "ubuntu-latest",
-  steps: [lint, lintCi, testDeno, testNode],
 });
 
 workflow({
@@ -29,9 +17,7 @@ workflow({
     contents: "read",
   },
   jobs: [
-    checkJob,
     job("jsr", {
-      needs: [checkJob],
       runsOn: "ubuntu-latest",
       permissions: {
         contents: "read",
